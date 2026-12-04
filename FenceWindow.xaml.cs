@@ -120,13 +120,37 @@ public partial class FenceWindow : Window
         return IntPtr.Zero;
     }
 
+    private static readonly Color DefaultTintColor = Color.FromRgb(0x12, 0x14, 0x1A);
+
+    internal static bool TryParseColor(string? hex, out Color color)
+    {
+        if (!string.IsNullOrWhiteSpace(hex))
+        {
+            try
+            {
+                if (ColorConverter.ConvertFromString(hex) is Color parsed)
+                {
+                    color = parsed;
+                    return true;
+                }
+            }
+            catch (Exception ex) when (ex is FormatException or ArgumentException or InvalidOperationException or NotSupportedException)
+            {
+            }
+        }
+        color = DefaultTintColor;
+        return false;
+    }
+
+    internal static Color ParseColorOrDefault(string? hex) =>
+        TryParseColor(hex, out var c) ? c : DefaultTintColor;
+
     public void ApplyBackdrop()
     {
         if (_hwnd == IntPtr.Zero) return;
-        string hex = Data.Tint ?? _mgr.Config.Tint;
-        Color c;
-        try { c = (Color)ColorConverter.ConvertFromString(hex); }
-        catch (FormatException) { c = Color.FromRgb(0x12, 0x14, 0x1A); }
+        Color c = TryParseColor(Data.Tint, out var fenceColor)
+            ? fenceColor
+            : ParseColorOrDefault(_mgr.Config.Tint);
         byte alpha = (byte)Math.Clamp(_mgr.Config.Opacity * 255 / 100, 0, 255);
         Native.ApplyGlass(_hwnd, c.R, c.G, c.B, alpha);
     }
@@ -667,13 +691,13 @@ public partial class FenceWindow : Window
         OpenMenu(menu);
     }
 
-    private static FrameworkElement Swatch(string hex) => new System.Windows.Shapes.Rectangle
+    private static FrameworkElement Swatch(string? hex) => new System.Windows.Shapes.Rectangle
     {
         Width = 14,
         Height = 14,
         RadiusX = 3,
         RadiusY = 3,
-        Fill = new SolidColorBrush((Color)ColorConverter.ConvertFromString(hex)),
+        Fill = new SolidColorBrush(ParseColorOrDefault(hex)),
         Stroke = new SolidColorBrush(Color.FromArgb(120, 128, 128, 128)),
         StrokeThickness = 1,
     };
@@ -699,22 +723,18 @@ public partial class FenceWindow : Window
         bool custom = Data.Tint != null && !FenceColors.Presets.Any(p => FenceColors.Same(p.Hex, Data.Tint));
         root.Items.Add(Item("Custom…", () =>
         {
-            string? picked = PickColor(Data.Tint ?? _mgr.Config.Tint);
+            string? picked = PickColor(TryParseColor(Data.Tint, out _) ? Data.Tint : _mgr.Config.Tint);
             if (picked != null) _mgr.SetFenceTint(this, picked);
         }, check: true, isChecked: custom));
         return root;
     }
 
     /// <summary>Shows the system colour dialog; returns #RRGGBB or null if cancelled.</summary>
-    public static string? PickColor(string currentHex)
+    public static string? PickColor(string? currentHex)
     {
         using var dlg = new System.Windows.Forms.ColorDialog { FullOpen = true, AnyColor = true };
-        try
-        {
-            var c = (Color)ColorConverter.ConvertFromString(currentHex);
-            dlg.Color = System.Drawing.Color.FromArgb(c.R, c.G, c.B);
-        }
-        catch (FormatException) { /* keep the dialog default */ }
+        var c = ParseColorOrDefault(currentHex);
+        dlg.Color = System.Drawing.Color.FromArgb(c.R, c.G, c.B);
 
         if (dlg.ShowDialog() != System.Windows.Forms.DialogResult.OK) return null;
         return $"#{dlg.Color.R:X2}{dlg.Color.G:X2}{dlg.Color.B:X2}";

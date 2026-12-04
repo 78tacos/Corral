@@ -14,9 +14,11 @@ internal static class ShellIcons
 {
     private sealed record Job(string Path, int Size, TaskCompletionSource<BitmapSource?> Result);
 
+    private const int MaxCacheEntries = 512;
+
     private static readonly BlockingCollection<Job> Queue = new();
-    // Path, pixel size, and UTC last-write ticks. A failed stat does not use this cache.
-    private static readonly ConcurrentDictionary<(string, int, long), BitmapSource> Cache = new();
+    // Bounded LRU keyed by (path, pixel size) storing (UTC last-write ticks, bitmap). A failed stat does not use this cache.
+    private static readonly IconCache<BitmapSource> Cache = new(MaxCacheEntries);
 
     static ShellIcons()
     {
@@ -28,7 +30,7 @@ internal static class ShellIcons
     public static Task<BitmapSource?> GetIconAsync(string path, int size)
     {
         if (TryGetWriteTicks(path, out long ticks) &&
-            Cache.TryGetValue((path.ToLowerInvariant(), size, ticks), out var hit))
+            Cache.TryGet(path, size, ticks, out var hit))
             return Task.FromResult<BitmapSource?>(hit);
 
         var tcs = new TaskCompletionSource<BitmapSource?>(TaskCreationOptions.RunContinuationsAsynchronously);
@@ -76,9 +78,18 @@ internal static class ShellIcons
             {
                 // Stat before the decode so a write during the load cannot be stored under the new time.
                 bool canCache = TryGetWriteTicks(job.Path, out long ticks);
-                bmp = Load(job.Path, job.Size);
-                if (bmp != null && canCache)
-                    Cache[(job.Path.ToLowerInvariant(), job.Size, ticks)] = bmp;
+                if (canCache && Cache.TryGet(job.Path, job.Size, ticks, out var cached))
+                {
+                    bmp = cached;
+                }
+                else
+                {
+                    bmp = Load(job.Path, job.Size);
+                    if (bmp != null && canCache)
+                        Cache.Set(job.Path, job.Size, ticks, bmp);
+                    else if (!canCache)
+                        Cache.Remove(job.Path, job.Size);
+                }
             }
             catch (Exception ex)
             {
