@@ -154,7 +154,7 @@ public sealed class LinkStore
             if (fa.Length != fb.Length || fa.Length > MaxCompareBytes) return false;
             return File.ReadAllBytes(a).AsSpan().SequenceEqual(File.ReadAllBytes(b));
         }
-        catch (IOException)
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
         {
             return false;
         }

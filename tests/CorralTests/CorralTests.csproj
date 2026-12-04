@@ -18,6 +18,7 @@
   <ItemGroup>
     <Compile Include="..\..\LinkStore.cs" Link="LinkStore.cs" />
     <Compile Include="..\..\Config.cs" Link="Config.cs" />
+    <Compile Include="..\..\IconCache.cs" Link="IconCache.cs" />
   </ItemGroup>
 
   <ItemGroup>

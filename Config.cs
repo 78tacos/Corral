@@ -62,13 +62,15 @@ public sealed class AppConfig
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public bool? DoubleClickHidesIcons { get; set; }
 
+    public const string DefaultTint = "#12141A";
+
     /// <summary>Background tint strength, 0-100.</summary>
     public int Opacity { get; set; } = 55;
-    public string Tint { get; set; } = "#12141A";
+    public string Tint { get; set; } = DefaultTint;
 
     public List<FenceData> Fences { get; set; } = new();
 
-    /// <summary>Fills in settings that older files did not have and converts the legacy double-click booleans.</summary>
+    /// <summary>Fills in settings that older files did not have, converts the legacy double-click booleans, and sanitizes null fields.</summary>
     public void Normalize()
     {
         if (DoubleClickAction == null)
@@ -79,6 +81,22 @@ public sealed class AppConfig
         }
         DoubleClickDesktop = null;
         DoubleClickHidesIcons = null;
+
+        if (string.IsNullOrWhiteSpace(Tint))
+            Tint = DefaultTint;
+
+        Fences ??= new List<FenceData>();
+        Fences.RemoveAll(f => f == null);
+        foreach (var fence in Fences)
+        {
+            if (string.IsNullOrWhiteSpace(fence.Id))
+                fence.Id = Guid.NewGuid().ToString("N");
+            fence.Title ??= "New Fence";
+            if (string.IsNullOrWhiteSpace(fence.Tint))
+                fence.Tint = null;
+            fence.Items ??= new List<string>();
+            fence.Items.RemoveAll(i => i == null);
+        }
     }
 }
 
@@ -94,11 +112,13 @@ public sealed class ConfigStore
 
     public ConfigStore(string? path)
     {
-        Path = path ?? System.IO.Path.Combine(
-            Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "Corral", "config.json");
+        Path = string.IsNullOrWhiteSpace(path)
+            ? System.IO.Path.Combine(
+                Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "Corral", "config.json")
+            : System.IO.Path.GetFullPath(path);
     }
 
-    public string Directory => System.IO.Path.GetDirectoryName(Path)!;
+    public string Directory => System.IO.Path.GetDirectoryName(Path) ?? "";
 
     public AppConfig Load()
     {
@@ -125,7 +145,9 @@ public sealed class ConfigStore
     {
         try
         {
-            System.IO.Directory.CreateDirectory(Directory);
+            string dir = Directory;
+            if (!string.IsNullOrEmpty(dir))
+                System.IO.Directory.CreateDirectory(dir);
             string tmp = Path + ".tmp";
             File.WriteAllText(tmp, JsonSerializer.Serialize(config, Json));
             File.Move(tmp, Path, true);
@@ -145,8 +167,10 @@ internal static class Log
     {
         try
         {
-            if (FilePath == null) return;
-            System.IO.Directory.CreateDirectory(System.IO.Path.GetDirectoryName(FilePath)!);
+            if (string.IsNullOrWhiteSpace(FilePath)) return;
+            string? dir = System.IO.Path.GetDirectoryName(FilePath);
+            if (!string.IsNullOrEmpty(dir))
+                System.IO.Directory.CreateDirectory(dir);
             File.AppendAllText(FilePath, $"{DateTime.Now:s} {message}{(ex != null ? "\n" + ex : "")}\n");
         }
         catch { /* logging must never throw */ }
