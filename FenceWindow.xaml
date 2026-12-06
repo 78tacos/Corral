@@ -21,6 +21,7 @@
             <Border x:Name="TitleBar" Grid.Row="0" Background="#30000000" CornerRadius="7,7,0,0"
                     MouseLeftButtonDown="Title_MouseLeftButtonDown"
                     MouseMove="Drag_MouseMove" MouseLeftButtonUp="Drag_MouseLeftButtonUp"
+                    LostMouseCapture="Drag_LostMouseCapture"
                     MouseRightButtonUp="Fence_RightClick">
                 <TextBlock x:Name="TitleText"
                            Foreground="#F2FFFFFF" FontSize="12.5" FontWeight="SemiBold"
@@ -97,21 +98,21 @@
             <!-- Resize grips -->
             <Grid Grid.RowSpan="2">
                 <Rectangle Tag="L" Width="5" HorizontalAlignment="Left" Margin="0,10,0,10" Fill="Transparent" Cursor="SizeWE"
-                           MouseLeftButtonDown="Grip_MouseLeftButtonDown" MouseMove="Drag_MouseMove" MouseLeftButtonUp="Drag_MouseLeftButtonUp"/>
+                           MouseLeftButtonDown="Grip_MouseLeftButtonDown" MouseMove="Drag_MouseMove" MouseLeftButtonUp="Drag_MouseLeftButtonUp" LostMouseCapture="Drag_LostMouseCapture"/>
                 <Rectangle Tag="R" Width="5" HorizontalAlignment="Right" Margin="0,10,0,10" Fill="Transparent" Cursor="SizeWE"
-                           MouseLeftButtonDown="Grip_MouseLeftButtonDown" MouseMove="Drag_MouseMove" MouseLeftButtonUp="Drag_MouseLeftButtonUp"/>
+                           MouseLeftButtonDown="Grip_MouseLeftButtonDown" MouseMove="Drag_MouseMove" MouseLeftButtonUp="Drag_MouseLeftButtonUp" LostMouseCapture="Drag_LostMouseCapture"/>
                 <Rectangle Tag="B" Height="5" VerticalAlignment="Bottom" Margin="10,0,10,0" Fill="Transparent" Cursor="SizeNS"
-                           MouseLeftButtonDown="Grip_MouseLeftButtonDown" MouseMove="Drag_MouseMove" MouseLeftButtonUp="Drag_MouseLeftButtonUp"/>
+                           MouseLeftButtonDown="Grip_MouseLeftButtonDown" MouseMove="Drag_MouseMove" MouseLeftButtonUp="Drag_MouseLeftButtonUp" LostMouseCapture="Drag_LostMouseCapture"/>
                 <Rectangle Tag="T" Height="3" VerticalAlignment="Top" Margin="10,0,10,0" Fill="Transparent" Cursor="SizeNS"
-                           MouseLeftButtonDown="Grip_MouseLeftButtonDown" MouseMove="Drag_MouseMove" MouseLeftButtonUp="Drag_MouseLeftButtonUp"/>
+                           MouseLeftButtonDown="Grip_MouseLeftButtonDown" MouseMove="Drag_MouseMove" MouseLeftButtonUp="Drag_MouseLeftButtonUp" LostMouseCapture="Drag_LostMouseCapture"/>
                 <Rectangle Tag="BL" Width="10" Height="10" HorizontalAlignment="Left" VerticalAlignment="Bottom" Fill="Transparent" Cursor="SizeNESW"
-                           MouseLeftButtonDown="Grip_MouseLeftButtonDown" MouseMove="Drag_MouseMove" MouseLeftButtonUp="Drag_MouseLeftButtonUp"/>
+                           MouseLeftButtonDown="Grip_MouseLeftButtonDown" MouseMove="Drag_MouseMove" MouseLeftButtonUp="Drag_MouseLeftButtonUp" LostMouseCapture="Drag_LostMouseCapture"/>
                 <Rectangle Tag="BR" Width="10" Height="10" HorizontalAlignment="Right" VerticalAlignment="Bottom" Fill="Transparent" Cursor="SizeNWSE"
-                           MouseLeftButtonDown="Grip_MouseLeftButtonDown" MouseMove="Drag_MouseMove" MouseLeftButtonUp="Drag_MouseLeftButtonUp"/>
+                           MouseLeftButtonDown="Grip_MouseLeftButtonDown" MouseMove="Drag_MouseMove" MouseLeftButtonUp="Drag_MouseLeftButtonUp" LostMouseCapture="Drag_LostMouseCapture"/>
                 <Rectangle Tag="TL" Width="10" Height="10" HorizontalAlignment="Left" VerticalAlignment="Top" Fill="Transparent" Cursor="SizeNWSE"
-                           MouseLeftButtonDown="Grip_MouseLeftButtonDown" MouseMove="Drag_MouseMove" MouseLeftButtonUp="Drag_MouseLeftButtonUp"/>
+                           MouseLeftButtonDown="Grip_MouseLeftButtonDown" MouseMove="Drag_MouseMove" MouseLeftButtonUp="Drag_MouseLeftButtonUp" LostMouseCapture="Drag_LostMouseCapture"/>
                 <Rectangle Tag="TR" Width="10" Height="10" HorizontalAlignment="Right" VerticalAlignment="Top" Fill="Transparent" Cursor="SizeNESW"
-                           MouseLeftButtonDown="Grip_MouseLeftButtonDown" MouseMove="Drag_MouseMove" MouseLeftButtonUp="Drag_MouseLeftButtonUp"/>
+                           MouseLeftButtonDown="Grip_MouseLeftButtonDown" MouseMove="Drag_MouseMove" MouseLeftButtonUp="Drag_MouseLeftButtonUp" LostMouseCapture="Drag_LostMouseCapture"/>
             </Grid>
         </Grid>
     </Border>

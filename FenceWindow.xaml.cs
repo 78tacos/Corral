@@ -249,7 +249,11 @@ public partial class FenceWindow : Window
         _dragStartRect = GetRect();
         _dragMode = mode;
         _dragSource = source;
-        source.CaptureMouse();
+        if (!source.CaptureMouse())
+        {
+            _dragMode = null;
+            _dragSource = null;
+        }
     }
 
     private void Drag_MouseMove(object sender, MouseEventArgs e)
@@ -298,7 +302,16 @@ public partial class FenceWindow : Window
     private void Drag_MouseLeftButtonUp(object sender, MouseButtonEventArgs e)
     {
         if (_dragMode == null) return;
-        _dragSource?.ReleaseMouseCapture();
+        var source = _dragSource;
+        _dragMode = null;
+        _dragSource = null;
+        source?.ReleaseMouseCapture();
+        CaptureBounds();
+    }
+
+    private void Drag_LostMouseCapture(object sender, MouseEventArgs e)
+    {
+        if (_dragMode == null) return;
         _dragMode = null;
         _dragSource = null;
         CaptureBounds();
