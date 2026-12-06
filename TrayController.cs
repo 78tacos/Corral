@@ -14,6 +14,7 @@ internal sealed class TrayController : IDisposable
     private readonly NotifyIcon _icon;
     private readonly ContextMenuStrip _menu = new();
     private readonly Icon _appIcon;
+    private bool _disposed;
 
     public TrayController(FenceManager manager, Action exit)
     {
@@ -204,8 +205,11 @@ internal sealed class TrayController : IDisposable
 
     public void Dispose()
     {
+        if (_disposed) return;
+        _disposed = true;
         _icon.Visible = false;
         _icon.Dispose();
+        DisposeMenuItems(_menu.Items);
         _menu.Dispose();
         _appIcon.Dispose();
     }
