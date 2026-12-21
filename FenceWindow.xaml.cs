@@ -25,6 +25,7 @@ public partial class FenceWindow : Window
     private readonly DispatcherTimer _unpeekTimer;
     private FileSystemWatcher? _watcher;
     private readonly DispatcherTimer _reloadTimer;
+    private bool _closed;
 
     // drag/resize state
     private string? _dragMode;
@@ -367,11 +368,21 @@ public partial class FenceWindow : Window
         try
         {
             _watcher = new FileSystemWatcher(Data.PortalPath!) { EnableRaisingEvents = true };
-            FileSystemEventHandler h = (_, _) => Dispatcher.BeginInvoke(() => { _reloadTimer.Stop(); _reloadTimer.Start(); });
+            FileSystemEventHandler h = (_, _) => Dispatcher.BeginInvoke(() =>
+            {
+                if (_closed) return;
+                _reloadTimer.Stop();
+                _reloadTimer.Start();
+            });
             _watcher.Created += h;
             _watcher.Deleted += h;
             _watcher.Changed += h;
-            _watcher.Renamed += (_, _) => Dispatcher.BeginInvoke(() => { _reloadTimer.Stop(); _reloadTimer.Start(); });
+            _watcher.Renamed += (_, _) => Dispatcher.BeginInvoke(() =>
+            {
+                if (_closed) return;
+                _reloadTimer.Stop();
+                _reloadTimer.Start();
+            });
         }
         catch (Exception ex)
         {
@@ -461,6 +472,9 @@ public partial class FenceWindow : Window
 
     protected override void OnClosed(EventArgs e)
     {
+        _closed = true;
+        _unpeekTimer.Stop();
+        _reloadTimer.Stop();
         _watcher?.Dispose();
         base.OnClosed(e);
     }
@@ -638,7 +652,19 @@ public partial class FenceWindow : Window
                 // For a shortcut Explorer shows where it points (the target), not the shortcut file itself.
                 string? target = LinkStore.ResolveTarget(i.Path);
                 string shown = target != null && (File.Exists(target) || Directory.Exists(target)) ? target : i.Path;
-                Process.Start("explorer.exe", $"/select,\"{shown}\"");
+                if (shown.Contains('"') || shown.Any(char.IsControl))
+                {
+                    MessageBox.Show($"Couldn't open location:\n{shown}", "Corral", MessageBoxButton.OK, MessageBoxImage.Warning);
+                    continue;
+                }
+                try
+                {
+                    Process.Start(new ProcessStartInfo("explorer.exe", $"/select,\"{shown}\"") { UseShellExecute = false });
+                }
+                catch (Exception ex) when (ex is System.ComponentModel.Win32Exception or InvalidOperationException)
+                {
+                    MessageBox.Show($"Couldn't open location:\n{shown}\n\n{ex.Message}", "Corral", MessageBoxButton.OK, MessageBoxImage.Warning);
+                }
             }
         }));
         menu.Items.Add(Item("Properties", () => Native.ShowProperties(selection[0].Path), enabled: single));

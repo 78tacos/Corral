@@ -41,7 +41,10 @@ public sealed class LinkStore
         try
         {
             string full = Path.GetFullPath(path);
-            return full.StartsWith(Root + Path.DirectorySeparatorChar, StringComparison.OrdinalIgnoreCase);
+            string prefix = Root.EndsWith(Path.DirectorySeparatorChar)
+                ? Root
+                : Root + Path.DirectorySeparatorChar;
+            return full.StartsWith(prefix, StringComparison.OrdinalIgnoreCase);
         }
         catch (ArgumentException)
         {
@@ -101,14 +104,17 @@ public sealed class LinkStore
             Type? shellType = Type.GetTypeFromProgID("WScript.Shell");
             if (shellType == null) return null;
             dynamic shell = Activator.CreateInstance(shellType)!;
+            dynamic? link = null;
             try
             {
-                dynamic link = shell.CreateShortcut(path);
+                link = shell.CreateShortcut(path);
                 string target = link.TargetPath;
                 return string.IsNullOrWhiteSpace(target) ? null : target;
             }
             finally
             {
+                if (link != null && System.Runtime.InteropServices.Marshal.IsComObject(link))
+                    System.Runtime.InteropServices.Marshal.FinalReleaseComObject(link);
                 System.Runtime.InteropServices.Marshal.FinalReleaseComObject(shell);
             }
         }

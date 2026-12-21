@@ -299,6 +299,9 @@ internal static class Native
         if (GetObject(hbm, Marshal.SizeOf<BITMAP>(), ref bm) == 0) return null;
         width = bm.bmWidth;
         height = bm.bmHeight;
+        if (width <= 0 || height <= 0) return null;
+        long byteCount = (long)width * height * 4;
+        if (byteCount <= 0 || byteCount > 64 * 1024 * 1024) return null;
 
         var bmi = new BITMAPINFOHEADER
         {
@@ -308,7 +311,7 @@ internal static class Native
             biPlanes = 1,
             biBitCount = 32,
         };
-        var pixels = new byte[width * height * 4];
+        var pixels = new byte[byteCount];
         IntPtr dc = GetDC(IntPtr.Zero);
         try
         {
