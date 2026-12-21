@@ -276,4 +276,40 @@ public sealed class RegressionTests
                 File.SetUnixFileMode(path, original);
         };
     }
+
+    [Fact]
+    public void ConfigNormalizeClampsOpacityAndSanitizesIconSize()
+    {
+        var cfg = new AppConfig
+        {
+            Opacity = 250,
+            Fences =
+            {
+                new FenceData { Title = "Zero", IconSize = 0 },
+                new FenceData { Title = "Negative", IconSize = -32 },
+                new FenceData { Title = "Huge", IconSize = 999 },
+                new FenceData { Title = "Valid", IconSize = 64 },
+            }
+        };
+        cfg.Normalize();
+        Assert.Equal(100, cfg.Opacity);
+        Assert.Equal(48, cfg.Fences[0].IconSize);
+        Assert.Equal(48, cfg.Fences[1].IconSize);
+        Assert.Equal(48, cfg.Fences[2].IconSize);
+        Assert.Equal(64, cfg.Fences[3].IconSize);
+
+        cfg.Opacity = -10;
+        cfg.Normalize();
+        Assert.Equal(0, cfg.Opacity);
+    }
+
+    [Fact]
+    public void LinkStoreIsStoredHandlesTrailingSeparatorOnRoot()
+    {
+        string temp = Path.Combine(Path.GetTempPath(), "corral-sep-" + Guid.NewGuid().ToString("N"));
+        string rootWithSep = temp + Path.DirectorySeparatorChar;
+        var store = new LinkStore(rootWithSep);
+        Assert.True(store.IsStored(Path.Combine(temp, "app.lnk")));
+        Assert.False(store.IsStored(temp + "-other" + Path.DirectorySeparatorChar + "app.lnk"));
+    }
 }

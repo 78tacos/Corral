@@ -85,6 +85,8 @@ public sealed class AppConfig
         if (string.IsNullOrWhiteSpace(Tint))
             Tint = DefaultTint;
 
+        Opacity = Math.Clamp(Opacity, 0, 100);
+
         Fences ??= new List<FenceData>();
         Fences.RemoveAll(f => f == null);
         foreach (var fence in Fences)
@@ -92,6 +94,8 @@ public sealed class AppConfig
             if (string.IsNullOrWhiteSpace(fence.Id))
                 fence.Id = Guid.NewGuid().ToString("N");
             fence.Title ??= "New Fence";
+            if (fence.IconSize < 16 || fence.IconSize > 256)
+                fence.IconSize = 48;
             if (string.IsNullOrWhiteSpace(fence.Tint))
                 fence.Tint = null;
             fence.Items ??= new List<string>();

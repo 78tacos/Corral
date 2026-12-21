@@ -333,7 +333,11 @@ public sealed class FenceManager
         {
             using var key = Registry.CurrentUser.OpenSubKey(RunKey, writable: true);
             if (key == null) return;
-            if (value) key.SetValue(RunValue, $"\"{Environment.ProcessPath}\"");
+            if (value)
+            {
+                if (string.IsNullOrWhiteSpace(Environment.ProcessPath)) return;
+                key.SetValue(RunValue, $"\"{Environment.ProcessPath}\"");
+            }
             else key.DeleteValue(RunValue, throwOnMissingValue: false);
         }
     }

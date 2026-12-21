@@ -105,7 +105,11 @@ internal sealed class TrayController : IDisposable
 
         _menu.Items.Add(new ToolStripSeparator());
         Add("Open settings folder", () =>
-            System.Diagnostics.Process.Start("explorer.exe", $"\"{_mgr.ConfigDirectory}\""));
+        {
+            var psi = new System.Diagnostics.ProcessStartInfo("explorer.exe") { UseShellExecute = false };
+            psi.ArgumentList.Add(_mgr.ConfigDirectory);
+            System.Diagnostics.Process.Start(psi);
+        });
         Add("Exit", _exit);
     }
 
